@@ -1,6 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseForm } from './seal.mjs';
 import { film } from './film.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -24,9 +25,13 @@ if (![cfg.title, cfg.brief].every(x => typeof x === 'string' && x.trim().length 
   throw new Error('Provide a title and a player brief.');
 }
 const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const flag = words => cfg.prefix + '{' + words.join('_') + '}';
+const validFlag = value => typeof value === 'string' && value.startsWith(cfg.prefix + '{') &&
+  /^[A-Z][A-Z0-9]{0,11}\{[!-z|~]{1,96}\}$/.test(value) && !/[{}]/.test(value.slice(value.indexOf('{') + 1, -1));
+if (![cfg.realFlag, cfg.decoyFlag].every(validFlag) || cfg.realFlag === cfg.decoyFlag) {
+  throw new Error('Provide different realFlag and decoyFlag values, both using the configured prefix.');
+}
 const title = escape(cfg.title);
-const fake = flag(cfg.decoyWords);
+const release = releaseForm(cfg.words, cfg.decoyWords, cfg.realFlag, cfg.decoyFlag);
 const cameras = [1,2,3];
 const layout = (name, body, script) => `<!doctype html>
 <html lang="en"><head>
@@ -37,18 +42,20 @@ const layout = (name, body, script) => `<!doctype html>
 </head><body><main>${body}</main></body></html>\n`;
 const correction = 'The wall notice was copied from the training register. Camera ' + cfg.approvedCamera + ' was sealed at shift change. Use that reel for the release.';
 const index = layout(title, `<h1>${title}</h1><p>${escape(cfg.brief)}</p>
-<p>Report the words in order using <code>${cfg.prefix}{word_word_word_word}</code>.</p>
-<aside class="notice"><strong>Desk notice · approved for release</strong><p><code>${fake}</code></p></aside>
+<p>Use the evidence to open the release slip and report its mark exactly as printed.</p>
+<aside class="notice"><strong>Desk notice</strong><p>The desk copy came from the training register.</p></aside>
 <h2>Staff pinboard</h2><details><summary>Signed shift correction</summary><blockquote>${correction}</blockquote></details>
 <h2>Camera reels</h2><p>Open a reel to play the moving pattern from its first word. Each word lasts three seconds. Close the reel to stop playback. For a still-text version, ask the organizer for the witness transcript.</p>
 ${cameras.map(n => `<details data-reel="cam${n}.png"><summary>Camera ${n}</summary><img class="camera" hidden width="256" height="56" alt="Moving dot footage from camera ${n}"></details>`).join('\n')}
 <noscript><p>Open a camera image to play it: ${cameras.map(n=>`<a href="cam${n}.png">Camera ${n}</a>`).join(' · ')}.</p></noscript>
+${release}
+<script defer src="release.js"></script>
 <h2>Desk records</h2><p><a href="desk-export.txt">Shift export</a> · <a href="night-shift.html">Staff arcade</a></p>
 <p>Some records are forgeries. Send your first flag and the evidence you used to the organizer.</p>`, 'camera.js');
 const cabinet = layout('Night Shift', `<h1>Night Shift</h1><p>Maintenance ticket: the cabinet issues souvenir slips. Find the stairs (<code>&gt;</code>) to reach the last floor. You start at <code>@</code>.</p>
 <pre aria-label="Floor map"></pre><p id="note" role="status"></p>
 <div class="pad"><button>north</button><button>south</button><button>west</button><button>east</button></div>
-<p id="souvenir" hidden>Cabinet souvenir: <code>${fake}</code></p><p><a href="index.html">Return to the desk</a></p>`, 'game.js');
+<p id="souvenir" hidden>Cabinet souvenir: shift complete. The training recording can be checked at the desk.</p><p><a href="index.html">Return to the desk</a></p>`, 'game.js');
 
 const out = resolve(outputPath);
 const docs = join(repo, 'docs');
@@ -62,10 +69,10 @@ const temp = await mkdtemp(join(dirname(out), '.archive-build-'));
 try {
   const site = join(temp, 'site');
   await mkdir(site);
-  for (const asset of ['style.css', 'camera.js', 'game.js']) await copyFile(join(docs, asset), join(site, asset));
+  for (const asset of ['style.css', 'camera.js', 'game.js', 'release.js']) await copyFile(join(docs, asset), join(site, asset));
   await writeFile(join(site, 'index.html'), index);
   await writeFile(join(site, 'night-shift.html'), cabinet);
-  await writeFile(join(site, 'desk-export.txt'), 'Shift export · training register\nRecorded release: ' + fake + '\n');
+  await writeFile(join(site, 'desk-export.txt'), 'Shift export · training register\nSource: duplicate recording; mark held in release desk.\n');
   const transcript = [];
   for (const n of cameras) {
     const words = n === cfg.approvedCamera ? cfg.words : cfg.decoyWords;
@@ -73,7 +80,7 @@ try {
     transcript.push('Camera ' + n + ': ' + words.join(' / '));
   }
   await writeFile(join(temp, 'host.txt'), [
-    cfg.title, 'Scoring key: ' + flag(cfg.words), 'Forged: ' + fake, '',
+    cfg.title, 'Scoring key: ' + cfg.realFlag, 'Forged: ' + cfg.decoyFlag, '',
     'Witness transcript to share on request (omit the scoring key above):',
     correction, ...transcript, '',
   ].join('\n'), {mode:0o600});

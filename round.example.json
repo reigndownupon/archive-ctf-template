@@ -1,7 +1,7 @@
 {
   "title": "The Records Room",
   "brief": "The night shift issued two versions of a release. Recover the approved four-word flag.",
-  "prefix": "CTF",
+  "prefix": "RDU",
   "approvedCamera": 3,
   "words": [
     "linen",
@@ -14,5 +14,7 @@
     "coral",
     "amber",
     "mint"
-  ]
+  ],
+  "realFlag": "RDU{m0l4ss3s_AI}",
+  "decoyFlag": "RDU{M0l@5535_41}"
 }

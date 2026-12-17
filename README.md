@@ -6,7 +6,7 @@ A portable, browser-based investigation. Players follow a shift correction, insp
 
 1. Select **Use this template** on GitHub or clone the repository.
 2. Copy the **contents of `docs/`** into a directory on any static web host, such as `public/cases/night-desk/`. Open that directory’s `index.html`. Keep the files together when renaming or moving the folder.
-3. To let people discover it, link to the directory from a relevant page on your site. For example, put a “Night desk case notes” link in your project notes and a short clue on your home page. Verify the trail from the URL you intend to give players.
+3. For a discovery challenge, add a clue to an existing page. For a folder named `archive`, seven filing entries starting with **A R C H I V E** can reveal the directory. Let the player enter the path. A subtle reference on the homepage can point to the page with the filing entries. An optional HTML comment on the homepage can hold a forged mark found only in View Source. Test the route from the domain you give players.
 
 ```sh
 git clone https://github.com/reigndownupon/archive-ctf-template.git
@@ -37,10 +37,13 @@ node tools/build.mjs round.local.json rounds/my-event
 | `title`, `brief` | Heading and player objective. Keep the objective solvable from the published evidence. |
 | `prefix` | Flag prefix, such as `CTF` or `LAB`. |
 | `approvedCamera` | Number from 1 to 3. The signed correction and reels use this setting. |
-| `words` | Four lowercase words, each 1–10 letters, in the genuine release order. |
-| `decoyWords` | Four words for the alternate recordings and forged paperwork. |
+| `words` | Four lowercase camera words, each 1–10 letters, that open the genuine slip. |
+| `decoyWords` | Four camera words that open the forged slip. |
+| `realFlag`, `decoyFlag` | Exact marks issued by the release desk, including prefix, case and punctuation. Both use the configured prefix. Use a private configuration for your event. |
 
 The builder generates fresh reels, updates the desk notice and arcade souvenir, and records the correct answer and a witness transcript. **Publish only `rounds/my-event/site/`**. Keep `host.txt` and `round.local.json` with the organizer. Each build takes a new output directory. To serve a custom round from GitHub Pages, replace the contents of `docs/` in your copy with the generated player files. Commit only the player files and the public example configuration. Local config and `rounds/` are gitignored.
+
+The release desk uses the browser’s Web Crypto API. Serve the site over HTTPS or localhost. If embedding, the enclosing site should also use HTTPS. A player enters the camera words to open a slip. The player files contain sealed records, and both valid slips are displayed in the same way. The four words are separate from the exact flag. Static hosting keeps all player evidence available for offline analysis.
 
 ## Run a blind test
 
