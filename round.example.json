@@ -1,0 +1,18 @@
+{
+  "title": "The Records Room",
+  "brief": "The night shift issued two versions of a release. Recover the approved four-word flag.",
+  "prefix": "CTF",
+  "approvedCamera": 3,
+  "words": [
+    "linen",
+    "cedar",
+    "stone",
+    "fern"
+  ],
+  "decoyWords": [
+    "plum",
+    "coral",
+    "amber",
+    "mint"
+  ]
+}
